@@ -94,3 +94,5 @@ For instance, in LLVM IR, int `<vscale x 4 x i32>` means the following:
 | Cortex-A520   | Armv9-A         | 64-bit-only with AArch64      | SVE2 support* |
 
 * Note: While the Cortex-A520 supports SVE2 instructions they have a fixed 128-bit vector length for SVE2. This means that vscale is fixed at 1 for this core.
+
+8. One more idea is to tune ISPC optimization pipeline for ARM (in a way it's done in LLVM).
