@@ -1,11 +1,13 @@
+## Existing ARM support in ISPC
+
 Currently there are four targets and two architectures targeting ARM/AARCH64 support across Linux, Linux (custom), macOS, Android and iOS operating systems:
 
 |               | Windows | Linux        | Linux (custom) | FreeBSD | macOS   | Android       | iOS     | PS4     | PS5     | web      |
 |---------------|---------|--------------|----------------|---------|---------|---------------|---------|---------|---------|----------|
-| neon-i8x16    |         | arm          | arm            |         |         | arm           |         |         |         |          |
-| neon-i16x8    |         | arm          | arm            |         |         | arm           |         |         |         |          |
-| neon-i32x4    |         | arm, aarch64 | arm, aarch64   |         | aarch64 | arm, aarch64  | aarch64 |         |         |          |
-| neon-i32x8    |         | arm, aarch64 | arm, aarch64   |         | aarch64 | arm, aarch64  | aarch64 |         |         |          |
+| neon-i8x16    |               | arm          | arm            |         |         | arm           |         |         |         |          |
+| neon-i16x8    |               | arm          | arm            |         |         | arm           |         |         |         |          |
+| neon-i32x4    | aarch64       | arm, aarch64 | arm, aarch64   |         | aarch64 | arm, aarch64  | aarch64 |         |         |          |
+| neon-i32x8    | aarch64       | arm, aarch64 | arm, aarch64   |         | aarch64 | arm, aarch64  | aarch64 |         |         |          |
 
 
 Here is a list of devices which ISPC supports:
@@ -30,110 +32,65 @@ Below is correlation between ISPC targets and ARM architectures:
 |---------------|---------------------------|
 | neon-i8x16    | ARMv7 |
 | neon-i16x8    | ARMv7 |
-| neon-i32x4    | ARMv8 |
-| neon-i32x8    | ARMv8 |
-
-
-One big disadvantage of ARM support now is that there is no cpuid for ARM, so the target features and target cpu are added manually depending on passed `--cpu` flag (like `+neon`, `+vfpv3`).
-Plus ISPC supports different addressing modes for ARM/AARCH64 targets.
+| neon-i32x4    | ARMv8-A |
+| neon-i32x8    | ARMv8-A |
 
 ## Comparison of different ARM architectures
 
-Below is comparison of ARMv7, Armv8-A, ARMv8.1-A, Armv8.2-A and ARMv8.4-A. There is many more ARMv8 architectures which extends till *Armv8.8-A* but here is comparison all the platforms where were introduced features important for ISPC.
+Below is comparison of ARMv7, Armv8-A, ARMv8.1-A, Armv8.2-A, ARMv8.4-A, and ARMv9-A. There are additional ARMv8 architectures, extending up to Armv8.8-A, but this comparison includes only the platforms where key features relevant to ISPC were introduced.
 
-Note: In Armv8.7-A SVE2 was introduced (SVE will be covered later).
+| Feature                                | ARMv7                         | Armv8-A                         | ARMv8.1-A                        | Armv8.2-A                           | Armv8.4-A                        | ARMv9-A                        |
+|----------------------------------------|--------------------------------|---------------------------------|----------------------------------|--------------------------------------|----------------------------------|----------------------------------|
+| **Address Space**                      | 32-bit                         | 64-bit and 32-bit               | 64-bit and 32-bit                | 64-bit and 32-bit                   | 64-bit and 32-bit                | 64-bit                         |
+| **Instruction Set**                    | ARM, Thumb, Thumb-2            | AArch64, AArch32                | AArch64, AArch32                 | AArch64, AArch32                    | AArch64, AArch32                 | AArch64                         |
+| **Backward Compatibility**             | No AArch64 support             | Supports AArch32                | Supports AArch32                 | Supports AArch32                    | Supports AArch32                 | No AArch32                     |
+| **Registers**                          | 16 general-purpose 32-bit      | 31 general-purpose 64-bit       | 31 general-purpose 64-bit        | 31 general-purpose 64-bit           | 31 general-purpose 64-bit        | 31 general-purpose 64-bit       |
+| **Floating-Point Support**             | VFPv3/Neon                     | IEEE-compliant, 32- and 64-bit FP | Enhanced with atomic FP support | Added half-precision FP (FP16)      | FP16 support                     | FP16 support                    |
+| **SIMD/Neon Support**                  | Optional Neon                       | Neon                       | Neon                        | Neon                           | Neon                        | Neon, SVE/SVE2                       |
+| **Dot Product**                        | Not available                  | Not available                   | Not available                    | Added (Neon Dot Product)            | Neon Dot Product                 | Neon Dot Product                |
+| **Atomic Operations**                  | Limited                        | Improved                        | Enhanced (LSE)                   | Enhanced (LSE)                      | Enhanced (LSE)                   | Enhanced (LSE)                  |
+| **Introduced Year**                    | 2009                           | 2011                            | 2014                             | 2016                                | 2017                             | 2020                             |
 
-| Feature                                | ARMv7                         | Armv8-A                         | ARMv8.1-A                        | Armv8.2-A                           | Armv8.4-A                        |
-|----------------------------------------|--------------------------------|---------------------------------|----------------------------------|--------------------------------------|----------------------------------|
-| **Address Space**                       | 32-bit                         | 64-bit               | 64-bit                | 64-bit                   | 64-bit                |
-| **Instruction Set**                    | ARM, Thumb, Thumb-2            | AArch64, AArch32       | AArch64, AArch32                 | AArch64, AArch32                    | AArch64, AArch32                 |
-| **Backward Compatibility**             | No AArch64 support             | Supports AArch32                | Supports AArch32                 | Supports AArch32                    | Supports AArch32                 |
-| **Registers**                          | 16 general-purpose 32-bit      | 31 general-purpose 64-bit       | 31 general-purpose 64-bit        | 31 general-purpose 64-bit           | 31 general-purpose 64-bit        |
-| **Floating-Point Support**             | VFPv3/Neon                     | IEEE-compliant, 32- and 64-bit FP | Enhanced with atomic FP support | Added half-precision FP (FP16)      | FP16 support                     |
-| **SIMD/Neon Support**                       | Optional                 | Mandatory    | Mandatory         | Mandatory          | Mandatory        |
-| **Dot Product**                        | Not available                  | Not available                   | Not available                    | Added (Neon Dot Product)            | Neon Dot Product                 |
-| **Atomic Operations**                  | Limited                        | Improved     | Enhanced (LSE)         | Enhanced (LSE)     | Enhanced (LSE) |
-| **Introduced Year**                    | 2009                           | 2011                            | 2014                             | 2016                                | 2017                             |
+## SVE
 
+Following the development of the Neon architecture extension, which has a fixed 128-bit vector length for the instruction set, Arm designed the Scalable Vector Extension (SVE) as a next-generation SIMD extension to AArch64. SVE allows flexible vector length implementations with a range of possible values in CPU implementations. The vector length can vary from a minimum of 128 bits up to a maximum of 2048 bits, at 128-bit increments. The SVE design guarantees that the same application can run on different implementations that support SVE, without the need to recompile the code. 
 
-ARMv7 support 32 bit only and ARMv8 support is is 32 and 64 bit
-So it's the matter of the difference of NEON as defined in ARMv7 (32bit only) vs ARMv8 (32 and 64 bit).
-Looking at the spec and Wikipedia, it's not clear for me if ARMv8 new NEON instructions are available in 32 bit mode.
-This also raises the questions if we need to support ARMv7 at all. This seems to be too old and mostly irrelevant for SIMD acceleration. But, of course, this is out of scope of this PR.
+SVE introduces the following key features:
 
-Steps:
-1. Deprecate armv7 support
-2. Add sve targets with (sve-i32x4, sve-i32x8)
-3. Implement CPUID for ARM
-4. Add new devices: Cortex-A55 (low-end "little" core in a ton of medium to old SoCs for many years)
-Cortex-A57 (older OoO core that is relevant for some targets)
-Cortex-A78 (newer OoO core that is relevant for a newer batch of mobile SoCs)
-and perhaps also Cortex-A510 or Cortex-A520 (a newer "little" core)
+* Scalable vectors
+* Per-lane predication
+* Gather-load and scatter-store
+* Speculative vectorization
+* Horizontal and serialized vector operations
 
-### 1. **Cortex-A55**
-- **Instruction Set**: Armv8.2-A
-- **Architecture**: 
-  - 64-bit architecture with backward compatibility for 32-bit.
-  - Supports **AArch64** (64-bit execution state) and **AArch32** (32-bit execution state).
-  - Includes **Neon SIMD** for multimedia processing.
-- **Key Features**: Supports Arm's DynamIQ technology, designed for efficient and scalable multicore configurations.
+LLVM supports scalable vector types through vscale, which lets you declare types that adapt to the hardware’s actual vector width.
 
-### 2. **Cortex-A57**
-- **Instruction Set**: Armv8-A
-- **Architecture**:
-  - 64-bit architecture with full support for 64-bit and 32-bit execution.
-  - Includes **AArch64** (64-bit) and **AArch32** (32-bit) modes.
-  - Integrated **Advanced SIMD (Neon)** and **Floating-Point Unit**.
-- **Key Features**: High-performance, out-of-order core designed for performance-focused applications.
+For instance, in LLVM IR, int `<vscale x 4 x i32>` means the following:
+* vscale: Indicates that the vector is scalable, meaning its length can vary based on the hardware. vscale is resolved at runtime by the hardware based on its supported vector length.
+* 8: Represents the "base" number of elements for the vector, which will be scaled by vscale.
+* i16: Each element in the vector is a 16-bit integer.
 
-### 3. **Cortex-A78**
-- **Instruction Set**: Armv8.2-A
-- **Architecture**:
-  - 64-bit architecture.
-  - Primarily supports **AArch64** execution state but is compatible with 32-bit software in legacy systems.
-  - Enhanced **Neon SIMD** and improved **machine learning** processing capabilities.
-- **Key Features**: Part of the high-efficiency Arm lineup for flagship devices with improved branch prediction and execution pipeline.
+## Limitations of Current ARM support in ISPC
 
-### 4. **Cortex-A510**
-- **Instruction Set**: Armv9-A
-- **Architecture**:
-  - 64-bit-only architecture (drops support for AArch32).
-  - Uses **AArch64** exclusively, aligning with a future 64-bit ecosystem.
-  - Includes enhanced **Neon** and **SVE2** (Scalable Vector Extension 2) for better performance on vector operations.
-- **Key Features**: Introduces significant improvements in efficiency compared to the Cortex-A55 and incorporates more modern security features.
+1. A major drawback of ARM support currently is the lack of a cpuid equivalent for ARM, meaning target features and CPUs must be added manually based on the --cpu flag (e.g., +neon, +vfpv3). This approach does not guarantee that the specified feature is actually supported on the hardware.
+2. Currently, targets only utilize the basic capabilities of ARMv8-A, with no support for double-precision, FP16, dot product, or other features introduced in later ARMv8 versions. GameDev tests show that, on average, neon-i32x8 performs 30-40% faster than the generic target; however, in some cases, it can be up to 9 times slower.
+3. It appears that ISPC supports both AArch64 and AArch32. However, the differentiation between AArch64 and AArch32 intrinsics relies on a RUNTIME macro, which is poorly designed and limits extensibility.
 
-### 5. **Cortex-A520**
-- **Instruction Set**: Armv9-A
-- **Architecture**:
-  - 64-bit-only architecture (like the Cortex-A510).
-  - Utilizes **AArch64** and integrates **SVE2** for advanced vector processing.
-- **Key Features**: Focused on providing better performance-per-watt than the A510, with microarchitectural enhancements for improved power efficiency and multitasking.
-
-### **Summary Table**
+## Steps to improve ARM support in ISPC:
+1. Detect available features on ARM automatically
+2. Establish a clear mapping between ISPC targets and corresponding ARM hardware generations.
+3. Add missing target specific implementations (fp16, doubles, atomics, dot product) for targets that support them.
+4. Resolve performance issues in comparison to generic target
+5. Add new SVE/SVE2 targets (sve-i32x4, sve-i32x8). ISPC vector widths maps to "base" SVE width. vscale is managed by HW.
+6. Deprecate armv7 support 
+7. Add new devices: 
 
 | Processor     | Instruction Set | Architecture | Key Features                                   |
 |---------------|-----------------|--------------|-------------------------------------------------|
-| Cortex-A55    | Armv8.2-A       | 64-bit with AArch64 & AArch32 | Efficient core, supports DynamIQ          |
-| Cortex-A57    | Armv8-A         | 64-bit with AArch64 & AArch32 | High-performance core, SIMD, FP support  |
-| Cortex-A78    | Armv8.2-A       | 64-bit with AArch64 & partial AArch32 | Flagship performance, improved pipeline  |
-| Cortex-A510   | Armv9-A         | 64-bit-only with AArch64      | More efficient *little* core, SVE2 support|
-| Cortex-A520   | Armv9-A         | 64-bit-only with AArch64      | Improved efficiency, better vector processing |
+| Cortex-A55    | Armv8.2-A       | 64-bit with AArch64 & AArch32 | low-end "little" core in a ton of medium to old SoCs for many years          |
+| Cortex-A57    | Armv8-A         | 64-bit with AArch64 & AArch32 | older OoO core that is relevant for some targets  |
+| Cortex-A78    | Armv8.2-A       | 64-bit with AArch64 & partial AArch32 | Flagship performance, newer OoO core that is relevant for a newer batch of mobile SoCs  |
+| Cortex-A510   | Armv9-A         | 64-bit-only with AArch64      | SVE/SVE2 support*|
+| Cortex-A520   | Armv9-A         | 64-bit-only with AArch64      | SVE2 support* |
 
-<html>
-<body>
-<!--StartFragment--><h3><strong>Summary of Key Differences</strong></h3>
-Feature | Armv8-A | Armv8.2-A
--- | -- | --
-Base Instruction Set | 64-bit and 32-bit modes | 64-bit and improved 32-bit modes
-Half-Precision Floating-Point (FP16) | Not supported | Supported
-RDM Instruction | Not present | Included
-Memory Tagging Extension (MTE) | Not present | Optional, supported
-Atomic Operations | Basic support | Enhanced
-RAS Features | Basic | Improved
-Security Enhancements | Standard | Enhanced with speculative execution mitigation
-
-<!--EndFragment-->
-</body>
-</html>
-
-
+* Note: While the Cortex-A520 supports SVE2 instructions they have a fixed 128-bit vector length for SVE2. This means that vscale is fixed at 1 for this core.
