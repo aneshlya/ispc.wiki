@@ -81,7 +81,7 @@ For instance, in LLVM IR, int `<vscale x 4 x i32>` means the following:
 2. Establish a clear mapping between ISPC targets and corresponding ARM hardware generations.
 3. Add missing target specific implementations (fp16, doubles, atomics, dot product) for targets that support them.
 4. Resolve performance issues in comparison to generic target
-5. Add new SVE/SVE2 targets (sve-i32x4, sve-i32x8). ISPC vector widths maps to "base" SVE width. vscale is managed by HW.
+5. Add new SVE/SVE2 targets (sve-i32x4, sve-i32x8, sve2-i32x4, sve2-i32x8). ISPC vector widths maps to "base" SVE width. vscale is managed by HW.
 6. Deprecate armv7 support 
 7. Add new devices: 
 
